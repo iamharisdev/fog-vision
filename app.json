@@ -2,7 +2,7 @@
   "expo": {
     "name": "Fog Vision",
     "slug": "fog-vision",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "landscape",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#000000",
@@ -10,7 +10,8 @@
       "package": "dev.iamharis.fogvision",
       "permissions": [
         "android.permission.CAMERA"
-      ]
+      ],
+      "versionCode": 2
     },
     "plugins": [
       [
@@ -21,6 +22,7 @@
         }
       ],
       "expo-screen-orientation"
-    ]
+    ],
+    "newArchEnabled": false
   }
 }

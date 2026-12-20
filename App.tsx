@@ -15,7 +15,36 @@ import { makeDehazePaint, Preset } from './src/shader';
 const clamp = (v: number, lo: number, hi: number) =>
   Math.round(Math.min(hi, Math.max(lo, v)) * 10) / 10;
 
+class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: string | null }> {
+  state = { error: null as string | null };
+  static getDerivedStateFromError(e: unknown) {
+    return { error: String(e) };
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <View style={styles.center}>
+          <Text style={styles.title}>Error</Text>
+          <Text style={styles.body} selectable>
+            {this.state.error}
+          </Text>
+          <Text style={styles.body}>Is screen ka screenshot bhej dein.</Text>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
+  return (
+    <ErrorBoundary>
+      <Main />
+    </ErrorBoundary>
+  );
+}
+
+function Main() {
   useKeepAwake();
   const [accepted, setAccepted] = useState(false);
   const { hasPermission, requestPermission } = useCameraPermission();
@@ -67,28 +96,35 @@ function FogCamera() {
     { fps: 30 },
   ]);
 
-  const [enabled, setEnabled] = useState(true);
+  const [enabled, setEnabled] = useState(false);
   const [strength, setStrength] = useState(0.8);
   const [detail, setDetail] = useState(0.5);
   const [preset, setPreset] = useState<Preset>('day');
   const [dim, setDim] = useState(false);
 
-  const paint = useMemo(
-    () => makeDehazePaint({ strength, detail, preset }),
-    [strength, detail, preset],
-  );
+  const [camError, setCamError] = useState<string | null>(null);
+  const { paint, shaderError } = useMemo(() => {
+    try {
+      const p = makeDehazePaint({ strength, detail, preset });
+      return { paint: p, shaderError: p ? null : 'Shader compile nahi hua' };
+    } catch (e) {
+      return { paint: null, shaderError: String(e) };
+    }
+  }, [strength, detail, preset]);
+  const paintError = camError ?? shaderError;
 
   const frameProcessor = useSkiaFrameProcessor(
     (frame) => {
       'worklet';
-      if (enabled) {
+      if (paint != null) {
         frame.render(paint);
       } else {
         frame.render();
       }
     },
-    [paint, enabled],
+    [paint],
   );
+  const useFilter = enabled && paint != null;
 
   if (device == null) {
     return (
@@ -108,8 +144,14 @@ function FogCamera() {
         fps={30}
         isActive
         pixelFormat="rgb"
-        frameProcessor={frameProcessor}
+        frameProcessor={useFilter ? frameProcessor : undefined}
+        onError={(e) => setCamError(e.message)}
       />
+      {paintError && (
+        <Text style={styles.err} numberOfLines={3}>
+          {paintError}
+        </Text>
+      )}
       {dim && <View pointerEvents="none" style={styles.dim} />}
 
       <View style={styles.panel}>
@@ -198,5 +240,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   stepBtn: { padding: 12 },
+  err: { position: 'absolute', left: 12, bottom: 12, right: 160, color: '#ff6b6b', backgroundColor: 'rgba(0,0,0,0.7)', padding: 8, fontSize: 12 },
   stepLabel: { color: '#fff', fontSize: 12, textAlign: 'center' },
 });

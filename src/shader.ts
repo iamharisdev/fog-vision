@@ -44,9 +44,16 @@ half4 main(float2 p) {
 }
 `;
 
-export const dehazeEffect = Skia.RuntimeEffect.Make(DEHAZE_SKSL);
-if (!dehazeEffect) {
-  throw new Error('Dehaze shader failed to compile');
+let effect: ReturnType<typeof Skia.RuntimeEffect.Make> | undefined;
+function getEffect() {
+  if (effect === undefined) {
+    try {
+      effect = Skia.RuntimeEffect.Make(DEHAZE_SKSL);
+    } catch {
+      effect = null;
+    }
+  }
+  return effect;
 }
 
 export type Preset = 'day' | 'night';
@@ -61,7 +68,9 @@ export function makeDehazePaint(opts: {
   detail: number;
   preset: Preset;
 }) {
-  const builder = Skia.RuntimeShaderBuilder(dehazeEffect!);
+  const eff = getEffect();
+  if (!eff) return null;
+  const builder = Skia.RuntimeShaderBuilder(eff);
   const p = PRESETS[opts.preset];
   builder.setUniform('strength', [opts.strength]);
   builder.setUniform('detail', [opts.detail]);
