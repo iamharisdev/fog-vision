@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Fog Vision",
+    "slug": "fog-vision",
+    "version": "1.0.0",
+    "orientation": "landscape",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#000000",
+    "android": {
+      "package": "dev.iamharis.fogvision",
+      "permissions": [
+        "android.permission.CAMERA"
+      ]
+    },
+    "plugins": [
+      [
+        "react-native-vision-camera",
+        {
+          "cameraPermissionText": "Fog Vision needs the camera to show a clearer road view.",
+          "enableMicrophonePermission": false
+        }
+      ],
+      "expo-screen-orientation"
+    ]
+  }
+}
